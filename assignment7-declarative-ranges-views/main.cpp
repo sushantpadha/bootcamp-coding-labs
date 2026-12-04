@@ -18,8 +18,11 @@
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <format>
 
+using namespace std::literals::string_view_literals;
 /* ------------------------------------------------------------------ *
  * Part 1: format_range                                               *
  * ------------------------------------------------------------------ */
@@ -32,8 +35,12 @@
  */
 template <std::ranges::range Rng>
 std::ostream& format_range(std::ostream& s, const Rng& rng) {
-  // STUDENT TODO: Implement this function.
-  throw std::runtime_error("Not implemented: format_range");
+  auto out = rng
+             | std::views::transform([](auto x) { return std::to_string(x); })
+             | std::views::join_with(',')
+             | std::ranges::to<std::string>();
+  s << '{' << out << '}';
+  return s;
 }
 
 /* ------------------------------------------------------------------ *
@@ -53,20 +60,33 @@ std::ostream& format_range(std::ostream& s, const Rng& rng) {
  */
 template <std::ranges::forward_range Rng>
 std::ostream& format_categorized(std::ostream& s, const Rng& rng) {
-  // STUDENT TODO: Implement the forward-range overload (delimiter "->").
-  throw std::runtime_error("Not implemented: format_categorized (forward)");
+    // very slow btw
+    // creates 1 string per element on heap and then one final one
+    // option 1 : std::views::enumerate and directly stream, let operator<< do the work
+
+    // ! ".."sv is needed to define it as a string_view literal. why? sv literal satisfies range requirements, const char* does not
+
+    auto out = rng | std::views::transform([](auto x) { return std::to_string(x); }) | std::views::join_with("->"sv) |
+               std::ranges::to<std::string>();
+    s << '{' << out << '}';
+
+    return s;
 }
 
 template <std::ranges::bidirectional_range Rng>
 std::ostream& format_categorized(std::ostream& s, const Rng& rng) {
-  // STUDENT TODO: Implement the bidirectional-range overload (delimiter "<=>").
-  throw std::runtime_error("Not implemented: format_categorized (bidirectional)");
+    auto out = rng | std::views::transform([](auto x) { return std::to_string(x); }) | std::views::join_with("<=>"sv) |
+               std::ranges::to<std::string>();
+    s << '{' << out << '}';
+    return s;
 }
 
 template <std::ranges::random_access_range Rng>
 std::ostream& format_categorized(std::ostream& s, const Rng& rng) {
-  // STUDENT TODO: Implement the random-access-range overload (delimiter ",").
-  throw std::runtime_error("Not implemented: format_categorized (random access)");
+    auto out = rng | std::views::transform([](auto x) { return std::to_string(x); }) | std::views::join_with(","sv) |
+               std::ranges::to<std::string>();
+    s << '{' << out << '}';
+    return s;
 }
 
 /* ------------------------------------------------------------------ *

@@ -48,7 +48,9 @@ __FriendList::__FriendList(const __FriendList& other) {
     _size = other._size;
     _capacity = other._capacity;
     _ptr = traits::allocate(_alloc, _capacity);
-    try {
+    try { // ! if anything in this call fails, dtor is not called, so clean up
+        // ! TODO: unint_copy is NOT allocator aware
+        // ! for that, I must loop manually and use traits::construct, handle cleanup etc.
         std::uninitialized_copy(other._ptr, other._ptr + _size, _ptr);
     } catch (...) {
         traits::deallocate(_alloc, _ptr, _capacity);
@@ -71,14 +73,18 @@ void __FriendList::grow(size_t new_capacity) {
     auto new_ptr = traits::allocate(_alloc, new_capacity);
 
     try {
+        // ! ideally should be copy if move is not noexcept; but for string it is nothrow_movable
         std::uninitialized_move(_ptr, _ptr + _size, new_ptr);
     } catch(...) {
+        // ! uninit_move automatically cleans up - we just need to deallocate
         traits::deallocate(_alloc, new_ptr, new_capacity);
         throw;
     }
 
+    // ! guaranteed to be nothrow
     std::destroy(_ptr, _ptr + _size);
-    traits::deallocate(_alloc, _ptr, _capacity);
+    if (_ptr)
+        traits::deallocate(_alloc, _ptr, _capacity);
     
     _ptr      = new_ptr;
     _capacity = new_capacity;

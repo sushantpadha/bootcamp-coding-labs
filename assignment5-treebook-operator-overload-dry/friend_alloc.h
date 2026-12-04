@@ -19,4 +19,6 @@ struct FriendAllocator {
     template <typename U>
     bool operator==(const FriendAllocator<U>&) { return true; }
     // automagically generates !=
+    // ! needed for when you're doing a move/assign
+    // ! it should check if the newly assigned/moved-into object's alloc is the same
 };
